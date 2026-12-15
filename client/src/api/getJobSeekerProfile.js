@@ -1,6 +1,6 @@
 import axios from "axios";
 
-export const getProfile = async (token) => {
+export const getJobSeekerProfile = async (token) => {
   try {
     const profile = await axios.get(
       "http://localhost:3000/api/v1/job-seeker/profile",

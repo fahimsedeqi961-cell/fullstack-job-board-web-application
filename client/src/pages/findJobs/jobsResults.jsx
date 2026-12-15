@@ -3,7 +3,6 @@ import {
   SlidersHorizontal,
   LayoutGrid,
   BriefcaseBusiness,
-  Award,
   ArrowDownWideNarrow,
   ChevronLeft,
   ChevronRight,

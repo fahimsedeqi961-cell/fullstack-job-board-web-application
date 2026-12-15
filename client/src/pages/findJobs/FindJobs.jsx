@@ -1,9 +1,8 @@
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { JobsContext } from "../../context/findJobsContext";
 import SearchSection from "./SearchSection";
 import JobsResults from "./jobsResults";
-
+import useJobs from "../../hooks/useJobs";
 function FindJobs() {
   const {
     jobs,
@@ -12,7 +11,7 @@ function FindJobs() {
     fetchCategories,
     totalJobs,
     totalPages,
-  } = useContext(JobsContext);
+  } = useJobs();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Search input state
@@ -31,6 +30,7 @@ function FindJobs() {
 
   // Keep search inputs synchronized with URL changes
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSearch(searchParams.get("search") || "");
     setLocation(searchParams.get("location") || "");
   }, [searchParams]);

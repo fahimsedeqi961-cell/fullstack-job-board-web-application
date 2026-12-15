@@ -2,6 +2,7 @@ import { createContext, useCallback } from "react";
 import { useState } from "react";
 import { getAllJobs } from "../api/JobsApi";
 import { getCategories } from "../api/categoryApi";
+import { getJobById } from "../api/getJobById";
 
 export const JobsContext = createContext();
 

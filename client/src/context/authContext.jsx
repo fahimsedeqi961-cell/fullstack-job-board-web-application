@@ -7,6 +7,7 @@ import {
   register,
 } from "../api/auth";
 import { jwtDecode } from "jwt-decode";
+import toast from "react-hot-toast";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext();
@@ -21,7 +22,6 @@ export const AuthProvider = ({ children }) => {
   const registerUser = async (username, email, password) => {
     try {
       const data = await register(username, email, password);
-      console.log("User registered successfully!");
       return data;
     } catch (err) {
       console.log("Error registering user", err);
@@ -72,7 +72,7 @@ export const AuthProvider = ({ children }) => {
       });
       setIsAuthenticated(true);
     } catch (err) {
-      console.log("Errot fetching new access token", err);
+      console.log("Error fetching new access token", err);
       setUser(null);
       setToken(null);
       setIsAuthenticated(false);
