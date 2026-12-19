@@ -2,8 +2,9 @@ import { createContext, useCallback } from "react";
 import { useState } from "react";
 import { getAllJobs } from "../api/JobsApi";
 import { getCategories } from "../api/categoryApi";
-import { getJobById } from "../api/getJobById";
 
+
+// eslint-disable-next-line react-refresh/only-export-components
 export const JobsContext = createContext();
 
 export const JobsProvider = ({ children }) => {

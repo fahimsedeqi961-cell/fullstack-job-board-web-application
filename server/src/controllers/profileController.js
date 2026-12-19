@@ -1,42 +1,39 @@
 import AppError from "../errors/appErrors.js";
 import EmployerProfile from "../models/employerProfile.js";
 
-// Get Employer profile 
+// Get Employer profile
 export const getProfile = async (req, res, next) => {
   try {
     const profile = await EmployerProfile.findOne({
-      user: req.user.id
+      user: req.user.id,
     });
+
     if (!profile) {
       throw new AppError("Profile not found", 404);
     }
     res.status(200).json({
       success: true,
       message: "Profile fetched successfully!",
-      profile
+      profile,
     });
   } catch (err) {
     next(err);
   }
-}
+};
 
 // Create employer profile
 export const createEmpProfile = async (req, res, next) => {
   try {
-    const {
-      companyName,
-      description,
-      companyWebsite,
-      location,
-      industry,
-      companyLogo
-    } = req.body;
+    const { companyName, companyWebsite, industry, location, description } =
+      req.body;
+
+    const companyLogo = req.file?.path;
 
     const existingProfile = await EmployerProfile.findOne({
-      user: req.user.id
+      user: req.user.id,
     });
     if (existingProfile) {
-      throw new AppError("Emplouer profile already exist", 409);
+      throw new AppError("Employer already exist", 409);
     }
     const profile = new EmployerProfile({
       user: req.user.id,
@@ -45,19 +42,17 @@ export const createEmpProfile = async (req, res, next) => {
       companyWebsite,
       location,
       industry,
-      companyLogo
-
+      companyLogo,
     });
     await profile.save();
 
     res.status(201).json({
       success: true,
       message: "Profile created",
-      profile
-    })
-
+      profile,
+    });
   } catch (error) {
-    next(error)
+    next(error);
   }
 };
 
@@ -71,13 +66,13 @@ export const updateProfile = async (req, res, next) => {
       companyWebsite,
       lcoation,
       industry,
-      companyLogo
+      companyLogo,
     } = req.body;
 
     const profile = await EmployerProfile.findOneAndUpdate(
       {
         _id: id,
-        user: req.user.id
+        user: req.user.id,
       },
       {
         companyName,
@@ -85,12 +80,12 @@ export const updateProfile = async (req, res, next) => {
         companyWebsite,
         lcoation,
         industry,
-        companyLogo
+        companyLogo,
       },
       {
         new: true,
-        runValidators: true
-      }
+        runValidators: true,
+      },
     );
 
     if (!profile) {
@@ -100,23 +95,25 @@ export const updateProfile = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Profile updated successfully!",
-      profile
+      profile,
     });
   } catch (err) {
     next(err);
   }
 };
 
-
+// Delete the employer profile
 export const deleteProfile = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const deleteProfile = await EmployerProfile.findByIdAndDelete(id);
+
+    await EmployerProfile.findByIdAndDelete(id);
+
     res.status(200).json({
       success: true,
-      message: "Profile deleted successfully"
-    })
+      message: "Profile deleted successfully",
+    });
   } catch (err) {
     next(err);
   }
-}
+};

@@ -107,7 +107,7 @@ const ApplicantInfo = ({ onSaveDraftReady, jobId }) => {
   // extract the uploaded file name ;
   const resume = watch("resume");
 
-  // Fetch user profile whenever token is changed
+  // Fetch user profile whenever new access token is generated.
   useEffect(() => {
     const getProfile = async () => {
       try {

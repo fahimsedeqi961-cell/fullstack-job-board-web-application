@@ -45,13 +45,13 @@ function Navbar() {
             onClick={closeMobileMenu}
           >
             <img
-              src="/logo2.jfif"
+              src="/logo3.webp"
               alt="JobBox"
               className="h-12 w-12 object-contain"
             />
 
             <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Carrer
+              JobBox
             </span>
           </Link>
 

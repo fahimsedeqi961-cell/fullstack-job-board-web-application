@@ -16,3 +16,5 @@ export const getJobSeekerProfile = async (token) => {
     throw err;
   }
 };
+
+

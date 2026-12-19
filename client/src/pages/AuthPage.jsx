@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import zod from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Mail,
@@ -14,12 +15,17 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
+import { EmployerProContext } from "../context/employerProfileContext.jsx";
 
 function AuthPage() {
-  const { registerUser, login } = useContext(AuthContext);
+  const { registerUser, login, token } = useContext(AuthContext);
   const [haveAccount, setHaveAccount] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const { profile, getEmpProfile } = useContext(EmployerProContext);
+
+  const navigate = useNavigate();
+
   // 1. Conditional schema to handle dynamic field validations correctly
   const validationSchema = zod.object({
     username: haveAccount
@@ -43,19 +49,19 @@ function AuthPage() {
 
   const handleOnSubmit = async (data) => {
     try {
-      console.log("HandleOnsubmit is called");
-      console.log(data.email, data.password);
       setIsLoading(true);
       if (haveAccount) {
         await login(data.email, data.password);
       } else {
         await registerUser(data.username, data.email, data.password);
+        navigate("/");
       }
       toast.success(
         haveAccount
           ? "Signed in successfully!"
           : "Account created successfully!",
       );
+
       reset();
     } catch (err) {
       console.error("Error submitting form data", err);
