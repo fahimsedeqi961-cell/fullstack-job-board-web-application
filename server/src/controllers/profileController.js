@@ -24,8 +24,15 @@ export const getProfile = async (req, res, next) => {
 // Create employer profile
 export const createEmpProfile = async (req, res, next) => {
   try {
-    const { companyName, companyWebsite, industry, location, description } =
-      req.body;
+    const {
+      companyName,
+      companyWebsite,
+      industry,
+      location,
+      description,
+      linkedin,
+      businessEmail,
+    } = req.body;
 
     const companyLogo = req.file?.path;
 
@@ -43,6 +50,10 @@ export const createEmpProfile = async (req, res, next) => {
       location,
       industry,
       companyLogo,
+      socialLinks: {
+        linkedin,
+        businessEmail,
+      },
     });
     await profile.save();
 
@@ -60,14 +71,19 @@ export const createEmpProfile = async (req, res, next) => {
 export const updateProfile = async (req, res, next) => {
   try {
     const { id } = req.params;
+
     const {
       companyName,
       description,
       companyWebsite,
-      lcoation,
+      location,
       industry,
-      companyLogo,
+      linkedin,
+      businessEmail,
     } = req.body;
+
+    const companyLogo = req.file?.path;
+    console.log(companyLogo);
 
     const profile = await EmployerProfile.findOneAndUpdate(
       {
@@ -78,9 +94,13 @@ export const updateProfile = async (req, res, next) => {
         companyName,
         description,
         companyWebsite,
-        lcoation,
+        location,
         industry,
         companyLogo,
+        socialLinks: {
+          linkedin,
+          businessEmail,
+        },
       },
       {
         new: true,

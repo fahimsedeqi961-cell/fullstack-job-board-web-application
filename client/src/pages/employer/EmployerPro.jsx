@@ -57,7 +57,6 @@ const employerProfileSchema = z.object({
       if (value instanceof FileList) {
         return value.length > 0 ? value[0] : undefined;
       }
-
       return value;
     })
     .refine(
@@ -72,6 +71,10 @@ const employerProfileSchema = z.object({
       (file) => !file || ["image/jpeg", "image/png"].includes(file.type),
       "Only JPG and PNG images are allowed.",
     ),
+  socialLinks: z.object({
+    linkedin: z.string().url().or(z.literal("")),
+    businessEmail: z.string().email().or(z.literal("")),
+  }),
 });
 
 const EmployerProfile = () => {
@@ -89,15 +92,26 @@ const EmployerProfile = () => {
     handleSubmit,
     watch,
     reset,
-    setValue,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(employerProfileSchema),
+    defaultValues: {
+      companyName: "",
+      companyWebsite: "",
+      industry: "",
+      location: "",
+      description: "",
+      socialLinks: {
+        linkedin: "",
+        businessEmail: "",
+      },
+    },
   });
 
-  const logoRegister = register("companyLogo");
-
   const companyLogo = watch("companyLogo");
+
+  const selectedLogo =
+    companyLogo instanceof FileList ? companyLogo[0] : companyLogo;
 
   const handleOnSubmit = async (data) => {
     try {
@@ -108,6 +122,8 @@ const EmployerProfile = () => {
       formData.append("industry", data.industry);
       formData.append("location", data.location);
       formData.append("description", data.description);
+      formData.append("linkedin", data.socialLinks.linkedin || "");
+      formData.append("businessEmail", data.socialLinks.businessEmail || "");
 
       if (data.companyLogo) {
         formData.append("companyLogo", data.companyLogo);
@@ -129,7 +145,6 @@ const EmployerProfile = () => {
       );
     } catch (error) {
       toast.error(error.message);
-      console.log("handle submition error", error);
     }
   };
 
@@ -143,6 +158,8 @@ const EmployerProfile = () => {
   // populate react hook form when the profile is fetched
   useEffect(() => {
     if (profile) {
+      console.log(profile.socialLinks.linkedin);
+      console.log(profile.socialLinks.businessEmail);
       reset({
         companyName: profile.companyName || "",
         companyWebsite: profile.companyWebsite || "",
@@ -150,6 +167,10 @@ const EmployerProfile = () => {
         location: profile.location || "",
         description: profile.description || "",
         companyLogo: undefined,
+        socialLinks: {
+          linkedin: profile.socialLinks?.linkedin || "",
+          businessEmail: profile.socialLinks?.businessEmail || "",
+        },
       });
     }
   }, [profile, reset]);
@@ -171,8 +192,16 @@ const EmployerProfile = () => {
       {/* Page Header */}
       <section>
         <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900/30">
-            <Building2 size={32} className="text-blue-600" />
+          <div className="flex h-18 w-18 shrink-0 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900/30">
+            {profile?.companyLogo ? (
+              <img
+                src={`http://localhost:3000/${profile.companyLogo}`}
+                alt="Company Logo"
+                className="h-18 w-18 rounded-xl object-cover"
+              />
+            ) : (
+              <Building2 size={36} className="text-blue-600" />
+            )}
           </div>
 
           <div>
@@ -190,7 +219,8 @@ const EmployerProfile = () => {
       {/* Profile Content */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left Column - Company Information */}
-        <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6 xl:col-span-8 dark:border-slate-700 dark:bg-slate-900">
+
+        <section className="space-y-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-5 shadow-sm md:p-6 xl:col-span-8 dark:bg-slate-950">
           <h2 className="text-xl font-bold tracking-tight text-slate-800 dark:text-white">
             Company Information
           </h2>
@@ -221,27 +251,19 @@ const EmployerProfile = () => {
                   id="companyLogo"
                   accept="image/png,image/jpeg"
                   className="sr-only"
-                  {...logoRegister}
-                  onChange={(e) => {
-                    logoRegister.onChange(e);
-                    const file = e.target.files?.[0];
-
-                    if (file) {
-                      setValue("companyLogo", file, {
-                        shouldValidate: true,
-                      });
-                    }
-                  }}
+                  {...register("companyLogo")}
                 />
               </label>
-              {companyLogo && (
+
+              {selectedLogo && (
                 <div className="mt-3 flex items-center gap-2 rounded-lg bg-green-50 p-3 text-sm text-green-700 dark:bg-green-950/40 dark:text-green-400">
                   <CheckCircle2 size={18} />
-                  <span className="min-w-0 truncate">{companyLogo.name}</span>
+                  <span className="min-w-0 truncate">{selectedLogo.name}</span>
                 </div>
               )}
+
               {errors.companyLogo && (
-                <p className="text-red-500 text-xs mt-1">
+                <p className="mt-1 text-xs text-red-500">
                   {errors.companyLogo.message}
                 </p>
               )}
@@ -250,7 +272,7 @@ const EmployerProfile = () => {
 
           <div className="border-t border-slate-200 dark:border-slate-700" />
 
-          {/* Company Form */}
+          {/* Company Information Form */}
           <form
             onSubmit={handleSubmit(handleOnSubmit)}
             id="employerProfile"
@@ -262,7 +284,6 @@ const EmployerProfile = () => {
                 <label htmlFor="companyName" className={labelClass}>
                   Company Name
                 </label>
-
                 <input
                   id="companyName"
                   type="text"
@@ -270,9 +291,8 @@ const EmployerProfile = () => {
                   className={inputClass}
                   placeholder="Enter company name"
                 />
-
                 {errors.companyName && (
-                  <p className="text-red-500 text-xs mt-1">
+                  <p className="mt-1 text-xs text-red-500">
                     {errors.companyName.message}
                   </p>
                 )}
@@ -283,7 +303,6 @@ const EmployerProfile = () => {
                 <label htmlFor="companyWebsite" className={labelClass}>
                   Company Website
                 </label>
-
                 <input
                   id="companyWebsite"
                   type="url"
@@ -291,9 +310,8 @@ const EmployerProfile = () => {
                   className={inputClass}
                   placeholder="https://example.com"
                 />
-
                 {errors.companyWebsite && (
-                  <p className="text-red-500 text-xs mt-1">
+                  <p className="mt-1 text-xs text-red-500">
                     {errors.companyWebsite.message}
                   </p>
                 )}
@@ -304,7 +322,6 @@ const EmployerProfile = () => {
                 <label htmlFor="industry" className={labelClass}>
                   Industry
                 </label>
-
                 <select
                   id="industry"
                   className={inputClass}
@@ -322,7 +339,7 @@ const EmployerProfile = () => {
                   <option value="engineering">Engineering</option>
                 </select>
                 {errors.industry && (
-                  <p className="text-red-500 text-xs mt-1">
+                  <p className="mt-1 text-xs text-red-500">
                     {errors.industry.message}
                   </p>
                 )}
@@ -333,7 +350,6 @@ const EmployerProfile = () => {
                 <label htmlFor="location" className={labelClass}>
                   Location
                 </label>
-
                 <select
                   id="location"
                   {...register("location")}
@@ -350,9 +366,8 @@ const EmployerProfile = () => {
                   <option value="Nangarhar">Nangarhar</option>
                   <option value="Bamian">Bamian</option>
                 </select>
-
                 {errors.location && (
-                  <p className="text-red-500 text-xs mt-1">
+                  <p className="mt-1 text-xs text-red-500">
                     {errors.location.message}
                   </p>
                 )}
@@ -363,43 +378,97 @@ const EmployerProfile = () => {
                 <label htmlFor="description" className={labelClass}>
                   About the Company
                 </label>
-
                 <textarea
                   id="description"
-                  name="description"
                   {...register("description")}
                   rows={5}
                   className={`${inputClass} resize-y`}
                   placeholder="Tell candidates about your company..."
                 />
-
                 {errors.description && (
-                  <p className="text-red-500 text-xs mt-1">
+                  <p className="mt-1 text-xs text-red-500">
                     {errors.description.message}
                   </p>
                 )}
               </div>
             </div>
 
-            {/* Form Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={handleOnDelete}
-                className="flex cursor-pointer items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-500 transition hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30"
-              >
-                <Trash2 size={17} />
-                Delete Profile
-              </button>
+            {/* Social Links & Contact */}
+            <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+              <div>
+                <h3 className="text-lg font-semibold text-slate-800 dark:text-white">
+                  Social Links & Contact
+                </h3>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Provide professional links and a public contact email for your
+                  company.
+                </p>
+              </div>
 
-              <button
-                form="employerProfile"
-                type="submit"
-                className="flex cursor-pointer items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
-              >
-                <Save size={17} />
-                Save Changes
-              </button>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {/* LinkedIn */}
+                <div>
+                  <label htmlFor="linkedin" className={labelClass}>
+                    LinkedIn URL
+                  </label>
+
+                  <input
+                    id="linkedin"
+                    type="url"
+                    {...register("socialLinks.linkedin")}
+                    className={inputClass}
+                    placeholder="https://linkedin.com/company/..."
+                  />
+
+                  {errors.socialLinks?.linkedin && (
+                    <p className="mt-1 text-xs text-red-500">
+                      {errors.socialLinks.linkedin.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Business Email */}
+                <div>
+                  <label htmlFor="businessEmail" className={labelClass}>
+                    Public Contact Email
+                  </label>
+
+                  <input
+                    id="businessEmail"
+                    type="email"
+                    {...register("socialLinks.businessEmail")}
+                    className={inputClass}
+                    placeholder="contact@yourcompany.com"
+                  />
+
+                  {errors.socialLinks?.businessEmail && (
+                    <p className="mt-1 text-xs text-red-500">
+                      {errors.socialLinks.businessEmail.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Form Actions */}
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-700">
+                <button
+                  type="button"
+                  onClick={handleOnDelete}
+                  className="mr-auto flex cursor-pointer items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-500 transition hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30"
+                >
+                  <Trash2 size={17} />
+                  Delete Profile
+                </button>
+
+                <button
+                  form="employerProfile"
+                  type="submit"
+                  className="flex cursor-pointer items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+                >
+                  <Save size={17} />
+                  {profile ? "Update Profile" : "Create Profile"}
+                </button>
+              </div>
             </div>
           </form>
         </section>
@@ -415,32 +484,38 @@ const EmployerProfile = () => {
             <div className="p-4">
               {/* Company Details */}
               <div className="mb-4 flex items-start gap-4">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900/30">
-                  <Building2 size={36} className="text-blue-600" />
+                <div className="flex h-18 w-18 shrink-0 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900/30">
+                  {profile?.companyLogo ? (
+                    <img
+                      src={`http://localhost:3000/${profile.companyLogo}`}
+                      alt="Company Logo"
+                      className="h-18 w-18 rounded-xl object-cover"
+                    />
+                  ) : (
+                    <Building2 size={36} className="text-blue-600" />
+                  )}
                 </div>
 
                 <div className="min-w-0 space-y-2">
                   <h4 className="break-words text-sm font-extrabold tracking-tight text-slate-800 dark:text-white">
-                    Tech Solutions Afghanistan
+                    {profile?.companyName || "Compnay Name"}
                   </h4>
 
                   <p className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                     <BriefcaseBusiness size={15} />
-                    Technology
+                    {profile?.industry || "Industry"}
                   </p>
 
                   <p className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                     <MapPin size={15} />
-                    Kabul, Afghanistan
+                    {profile?.location || "Location"} ,Afghanistan
                   </p>
                 </div>
               </div>
 
               {/* Description */}
               <p className="mb-5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                We are a leading technology company in Afghanistan, providing
-                innovative solutions and creating opportunities for talented
-                professionals.
+                {profile?.description || "Description"}
               </p>
 
               <div className="border-t border-slate-200 pt-4 dark:border-slate-700">
@@ -451,7 +526,9 @@ const EmployerProfile = () => {
                 {/* Social Links */}
                 <div className="flex items-center gap-3">
                   <a
-                    href="#"
+                    href={profile?.companyWebsite}
+                    target="blanck"
+                    rel="noopener noreferrer"
                     aria-label="Company website"
                     className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-blue-600 transition hover:bg-blue-100 dark:bg-blue-900/30"
                   >
@@ -459,7 +536,9 @@ const EmployerProfile = () => {
                   </a>
 
                   <a
-                    href="#"
+                    href={profile?.socialLinks?.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     aria-label="LinkedIn"
                     className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-blue-600 transition hover:bg-blue-100 dark:bg-blue-900/30"
                   >
@@ -467,7 +546,7 @@ const EmployerProfile = () => {
                   </a>
 
                   <a
-                    href="#"
+                    href={`mailto:${profile?.socialLinks?.businessEmail}`}
                     aria-label="External company profile"
                     className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-blue-600 transition hover:bg-blue-100 dark:bg-blue-900/30"
                   >
